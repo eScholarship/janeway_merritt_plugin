@@ -12,6 +12,7 @@ import time
 
 logger = get_logger(__name__)
 
+
 class Command(BaseCommand):
     help = "Process the queue of preprint items waiting to send to Merritt"
 
@@ -34,15 +35,14 @@ class Command(BaseCommand):
 
         # get all the items from repo settings
         rsettings = RepoMerrittSettings.objects.all()
-       
+
         # for each entry in the queue with status WAITING - process
-        qitems = MerrittQueue.objects.filter(status = MerrittQueue.ItemStatus.WAITING)
+        qitems = MerrittQueue.objects.filter(status=MerrittQueue.ItemStatus.WAITING)
         for qitem in qitems:
             preprint = models.Preprint.objects.get(pk=qitem.preprint_id)
-            rsetting = rsettings.filter(repo = preprint.repository)[0]
+            rsetting = rsettings.filter(repo=preprint.repository)[0]
             # call process function for the preprint item
-            p = PreprintToMerritt(preprint, rsetting) 
+            p = PreprintToMerritt(preprint, rsetting)
             p.process()
             # throttle requests to Merritt
             time.sleep(30)
-        

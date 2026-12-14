@@ -1,6 +1,7 @@
 """
 Tests for the Janeway Merritt plugin.
 """
+
 import io
 import json
 import os
@@ -36,6 +37,7 @@ from plugins.merritt.models import (
 # --------------------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------------------
+
 
 def make_repository(press, short_name="testrepo"):
     return Repository.objects.create(
@@ -76,6 +78,7 @@ class MerrittTestBase(QuietMixin, TestCase):
 # --------------------------------------------------------------------------
 # Models
 # --------------------------------------------------------------------------
+
 
 class ModelTests(MerrittTestBase):
     def test_repo_settings_str(self):
@@ -142,6 +145,7 @@ class ModelTests(MerrittTestBase):
 # --------------------------------------------------------------------------
 # PreprintToMerritt.process
 # --------------------------------------------------------------------------
+
 
 class ProcessTests(MerrittTestBase):
     ZIP_PATH = "/tmp/merritt/1.zip"
@@ -250,6 +254,7 @@ class ProcessTests(MerrittTestBase):
 # ZipForPreprint
 # --------------------------------------------------------------------------
 
+
 class ZipForPreprintTests(QuietMixin, SimpleTestCase):
     def setUp(self):
         super().setUp()
@@ -272,9 +277,7 @@ class ZipForPreprintTests(QuietMixin, SimpleTestCase):
             id=42,
             current_version=SimpleNamespace(file=SimpleNamespace(file="article.pdf")),
         )
-        self.repo = SimpleNamespace(
-            short_name="myrepo", domain="myrepo.example.org"
-        )
+        self.repo = SimpleNamespace(short_name="myrepo", domain="myrepo.example.org")
 
     def make_zipper(self):
         zipper = logic.ZipForPreprint(self.preprint, self.repo)
@@ -366,6 +369,7 @@ class ZipForPreprintTests(QuietMixin, SimpleTestCase):
 # MerrittForPreprint
 # --------------------------------------------------------------------------
 
+
 def author(last_name, first_name):
     return SimpleNamespace(
         account=SimpleNamespace(last_name=last_name, first_name=first_name)
@@ -423,15 +427,10 @@ class GetCreatorsTests(QuietMixin, SimpleTestCase):
 
 class ExtractIdsTests(QuietMixin, SimpleTestCase):
     def merritt(self):
-        return logic.MerrittForPreprint(
-            preprint_with_authors([]), "col", "x.zip", None
-        )
+        return logic.MerrittForPreprint(preprint_with_authors([]), "col", "x.zip", None)
 
     def test_prints_batch_and_job_ids(self):
-        output = (
-            "<bat:batchID>bid-1</bat:batchID>\n"
-            "<bat:jobID>jid-2</bat:jobID>\n"
-        )
+        output = "<bat:batchID>bid-1</bat:batchID>\n<bat:jobID>jid-2</bat:jobID>\n"
         self.merritt().extractIDs(output)
         self.assertIn("bid-1", self.stdout.getvalue())
         self.assertIn("jid-2", self.stdout.getvalue())
@@ -510,9 +509,7 @@ class SendRequestTests(QuietMixin, TestCase):
         merritt = logic.MerrittForPreprint(
             self.preprint, "my_collection", self.zip_path, self.request_record
         )
-        with patch.object(
-            logic.requests, "post", side_effect=ConnectionError("down")
-        ):
+        with patch.object(logic.requests, "post", side_effect=ConnectionError("down")):
             with self.assertRaises(ConnectionError):
                 merritt.sendRequest()
 
@@ -520,6 +517,7 @@ class SendRequestTests(QuietMixin, TestCase):
 # --------------------------------------------------------------------------
 # Views
 # --------------------------------------------------------------------------
+
 
 class ManagerViewTests(SimpleTestCase):
     def test_renders_manager_template_with_dummy_form(self):
@@ -637,9 +635,7 @@ class CallbackTests(MerrittTestBase):
         self.assertEqual(
             self.sent_request.status, PreprintMerrittRequests.SubmissionStatus.DONE
         )
-        self.assertEqual(
-            older.status, PreprintMerrittRequests.SubmissionStatus.SENT
-        )
+        self.assertEqual(older.status, PreprintMerrittRequests.SubmissionStatus.SENT)
         self.assertEqual(
             failed.status, PreprintMerrittRequests.SubmissionStatus.SEND_ERROR
         )
@@ -692,6 +688,7 @@ class CallbackTests(MerrittTestBase):
 # URLs
 # --------------------------------------------------------------------------
 
+
 class UrlTests(SimpleTestCase):
     def test_manager_url(self):
         match = resolve("/manager/", urlconf=urls)
@@ -719,6 +716,7 @@ class UrlTests(SimpleTestCase):
 # plugin_settings
 # --------------------------------------------------------------------------
 
+
 class PluginSettingsTests(QuietMixin, TestCase):
     def test_metadata(self):
         self.assertEqual(plugin_settings.SHORT_NAME, "merritt")
@@ -739,9 +737,7 @@ class PluginSettingsTests(QuietMixin, TestCase):
         plugin_settings.install()
 
         self.assertEqual(
-            utils_models.Plugin.objects.filter(
-                name=plugin_settings.SHORT_NAME
-            ).count(),
+            utils_models.Plugin.objects.filter(name=plugin_settings.SHORT_NAME).count(),
             1,
         )
         self.assertIn("already installed", self.stdout.getvalue())
@@ -770,6 +766,7 @@ class PluginSettingsTests(QuietMixin, TestCase):
 # --------------------------------------------------------------------------
 # Admin
 # --------------------------------------------------------------------------
+
 
 class AdminRegistrationTests(SimpleTestCase):
     def test_repo_settings_registered_in_admin(self):
