@@ -9,12 +9,12 @@ from utils.logger import get_logger
 from django.utils import timezone
 
 
-BATCH_SIZE = 100 
+BATCH_SIZE = 100
 logger = get_logger(__name__)
+
 
 class Command(BaseCommand):
     help = "Scan for new or updated preprint item to send to Merritt"
-
 
     def handle(self, *args, **options):
         self.stdout.write("Called handle")
@@ -24,11 +24,28 @@ class Command(BaseCommand):
         for rsetting in rsettings:
             # scan date tracks the date updated processed
             if rsetting.scan_date is None:
-                pps = models.Preprint.objects.filter(repository = rsetting.repo, stage = 'preprint_published', date_updated__isnull=False).order_by("date_updated").values_list('id', 'date_updated')[:BATCH_SIZE]
+                pps = (
+                    models.Preprint.objects.filter(
+                        repository=rsetting.repo,
+                        stage="preprint_published",
+                        date_updated__isnull=False,
+                    )
+                    .order_by("date_updated")
+                    .values_list("id", "date_updated")[:BATCH_SIZE]
+                )
             else:
                 # find all the preprints where updated date is greater than that scan date
-                pps = models.Preprint.objects.filter(repository = rsetting.repo, stage = 'preprint_published', date_updated__isnull=False, date_updated__gte = rsetting.scan_date).order_by("date_updated").values_list('id', 'date_updated')[:BATCH_SIZE]
-            
+                pps = (
+                    models.Preprint.objects.filter(
+                        repository=rsetting.repo,
+                        stage="preprint_published",
+                        date_updated__isnull=False,
+                        date_updated__gte=rsetting.scan_date,
+                    )
+                    .order_by("date_updated")
+                    .values_list("id", "date_updated")[:BATCH_SIZE]
+                )
+
             # update scan date for future
             scan_date = self.QueueItems(pps)
             if scan_date:
@@ -36,9 +53,12 @@ class Command(BaseCommand):
             rsetting.save()
 
             # for the items with date_updated null check for all that have not been sent yet
-            pps = models.Preprint.objects.filter(repository = rsetting.repo, stage = 'preprint_published', date_updated__isnull=True).values_list('id', 'date_updated')
+            pps = models.Preprint.objects.filter(
+                repository=rsetting.repo,
+                stage="preprint_published",
+                date_updated__isnull=True,
+            ).values_list("id", "date_updated")
             self.QueueItems(pps)
-
 
     def QueueItems(self, pps):
         scan_date = None
@@ -46,9 +66,13 @@ class Command(BaseCommand):
             preprint_id = item[0]
             date_updated = item[1]
             # create or get queue item
-            qitem = MerrittQueue.objects.get_or_create(preprint_id = preprint_id, defaults={'queue_date':timezone.now() })[0]
+            qitem = MerrittQueue.objects.get_or_create(
+                preprint_id=preprint_id, defaults={"queue_date": timezone.now()}
+            )[0]
             # skip if this has been tried and not updated since then
-            if qitem.status == MerrittQueue.ItemStatus.WAITING or (date_updated and qitem.queue_date < date_updated): 
+            if qitem.status == MerrittQueue.ItemStatus.WAITING or (
+                date_updated and qitem.queue_date < date_updated
+            ):
                 qitem.status = MerrittQueue.ItemStatus.WAITING
                 qitem.queue_date = timezone.now()
                 qitem.completion_date = None
@@ -56,5 +80,3 @@ class Command(BaseCommand):
             scan_date = date_updated
 
         return scan_date
-
-        

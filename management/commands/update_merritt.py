@@ -2,7 +2,6 @@
 Janeway Management command for sending a preprint article and metadata to Merritt
 """
 
-
 from django.core.management.base import BaseCommand, CommandError
 from plugins.merritt.logic import PreprintToMerritt
 from repository import models
@@ -12,8 +11,10 @@ from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+
 class Command(BaseCommand):
-    """ Takes a preprint ID and send to Merritt """
+    """Takes a preprint ID and send to Merritt"""
+
     help = "Send article to Merritt for the provided preprint ID."
 
     def add_arguments(self, parser):
@@ -37,22 +38,26 @@ class Command(BaseCommand):
         self.stdout.write("Called handle")
         if self.check_prereq() == False:
             return
-        preprint_id = options['preprint_id']
+        preprint_id = options["preprint_id"]
 
-        logger.info("Attempting to send preprint to Merritt for preprint_id=" + preprint_id)
+        logger.info(
+            "Attempting to send preprint to Merritt for preprint_id=" + preprint_id
+        )
 
         try:
             # get the preprint that matches the provided preprint_id
             preprint = models.Preprint.objects.get(pk=preprint_id)
         except models.Preprint.DoesNotExist:
-            raise CommandError('No preprint found with preprint_id=' + preprint_id)
+            raise CommandError("No preprint found with preprint_id=" + preprint_id)
 
         # get collection for this repo
         try:
             reposetting = RepoMerrittSettings.objects.get(repo=preprint.repository)
         except:
-            raise CommandError('Setting for repo with preprint not found preprint_id=' + preprint_id)
+            raise CommandError(
+                "Setting for repo with preprint not found preprint_id=" + preprint_id
+            )
 
-        p = PreprintToMerritt(preprint, reposetting) 
+        p = PreprintToMerritt(preprint, reposetting)
         p.process()
         return
